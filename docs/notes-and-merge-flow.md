@@ -38,3 +38,14 @@ The merge flow is an ordered list of PRs to land one after the other. It is hand
 - **Remove:** `✕`.
 
 `▶` marks the first PR not merged yet: the one to push now. Each PR shows its live state, so you can see at a glance whether it is blocked. A merged PR gets `✔` and leaves the list 2 days later.
+
+### One flow per project
+
+You can keep several flows, one per feature or project. Each flow has its own list. The flow names show as tabs next to **Merge flow**; the green one is active.
+
+- **Switch:** click a flow name, or `/followup flow release`.
+- **Create:** type a name in **New flow (name)**, or `/followup flow <new name>`. It becomes the active flow.
+- **See them all:** `/followup flow`.
+- **Delete:** empty the flow, then press **✕ delete flow**. Only an empty flow can be deleted, so you never lose a list by mistake.
+
+**+ Merge flow** and **Add a PR by number** add to the active flow. The first flow is called `main`. A single flow saved by an older version becomes `main`.

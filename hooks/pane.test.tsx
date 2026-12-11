@@ -48,6 +48,23 @@ test('the pane draws a PR row and the merge flow on every surface', async ($, on
   }
 })
 
+test('the pane shows a tab per merge flow and only the active flow\'s PRs', async ($, on) => {
+  on('state.get', (_, e) =>
+    e.key === 'flows'
+      ? { value: { value: { shape: 'flows-1', value: { main: [], release: [{ target: 'o/r#9', repo: 'o/r', number: 9, ref: '#9', title: 'feat: y', url: 'https://github.com/o/r/pull/9' }] } }, version: 1 } }
+      : e.key === 'activeFlow'
+        ? { value: { value: 'release', version: 1 } }
+        : { value: { value: undefined, version: 0 } },
+  )
+  on('clock.now', () => ({ value: Date.parse('2026-12-10T12:00:00Z') }))
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ key: 'flowtab:main' }))?.text).toBe('main')
+  expect((await ui.find({ key: 'flowtab:release' }))?.text).toBe('release')
+  expect(await ui.find({ key: 'flowname:o/r#9' })).toBeTruthy()
+  await ui.unmount()
+})
+
 test('a narrow pane shows only the PR number and emoji buttons', async ($, on) => {
   seed(on)
 

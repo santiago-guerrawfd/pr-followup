@@ -35,15 +35,39 @@ function fakeEngine(on: On, store: Map<string, unknown>, mine: unknown[] = []) {
 const run = async ($: Parameters<TestBody>[0], args: string) =>
   String(((await $.command.run({ command: 'followup', args } as Parameters<typeof $.command.run>[0])) as { text?: string }).text)
 
-test('a poll after /clear keeps the saved notes and merge flow', async ($, on) => {
+test('a poll after /clear keeps the saved notes and merge flows', async ($, on) => {
   // What /clear leaves: the store still full, the session state empty, and no session.start.
-  const store = new Map<string, unknown>([['notes', { 'o/r#7': note }], ['flow', [entry]], ['seen', []], ['notified', []]])
+  const flows = { main: [entry], release: [] }
+  const store = new Map<string, unknown>([['notes', { 'o/r#7': note }], ['flows', flows], ['activeFlow', 'release'], ['seen', []], ['notified', []]])
   fakeEngine(on, store)
 
   await run($, 'refresh')
 
   expect(store.get('notes')).toEqual({ 'o/r#7': note })
-  expect(store.get('flow')).toEqual([entry])
+  expect(store.get('flows')).toEqual(flows)
+  expect(store.get('activeFlow')).toBe('release')
+})
+
+test('the single merge flow saved before named flows becomes the "main" flow', async ($, on) => {
+  const store = new Map<string, unknown>([['flow', [entry]], ['seen', []], ['notified', []]])
+  fakeEngine(on, store)
+
+  await run($, 'refresh')
+
+  expect(store.get('flows')).toEqual({ main: [entry] })
+  expect(store.get('activeFlow')).toBe('main')
+})
+
+test('/followup flow <name> creates and switches flows, keeping each list apart', async ($, on) => {
+  const store = new Map<string, unknown>([['flows', { main: [entry] }], ['seen', []], ['notified', []]])
+  fakeEngine(on, store)
+
+  expect(await run($, 'flow release')).toBe('Merge flow: release. All flows: main, release')
+  expect(store.get('flows')).toEqual({ main: [entry], release: [] })
+  expect(store.get('activeFlow')).toBe('release')
+
+  expect(await run($, 'flow main')).toBe('Merge flow: main. All flows: main, release')
+  expect(store.get('activeFlow')).toBe('main')
 })
 
 test('/followup note appends a todo once, after the ones already there', async ($, on) => {

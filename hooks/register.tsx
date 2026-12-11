@@ -15,7 +15,9 @@ const EMPTY: Snapshot = { repo: null, items: [], checkedAt: null, error: null }
 const snap = atom({ plugin: 'pr-followup', key: 'snap' } as const, EMPTY, { shape: 'snap-3' })
 const notesAtom = atom({ plugin: 'pr-followup', key: 'notes' } as const, {}, { shape: 'notes-1' })
 const openAtom = atom({ plugin: 'pr-followup', key: 'open' } as const, null)
-const flowAtom = atom({ plugin: 'pr-followup', key: 'flow' } as const, [] as FlowEntry[], { shape: 'flow-1' })
+const DEFAULT_FLOW = 'main'
+const flowsAtom = atom({ plugin: 'pr-followup', key: 'flows' } as const, { [DEFAULT_FLOW]: [] } as Record<string, FlowEntry[]>, { shape: 'flows-1' })
+const activeFlowAtom = atom({ plugin: 'pr-followup', key: 'activeFlow' } as const, DEFAULT_FLOW)
 
 const LABEL: Partial<Record<Kind, string>> = { rereview: 're-review', review: 'review', changes: 'changes', ci: 'CI', comment: 'feedback', ticket: 'tickets' }
 const BAND: Kind[] = ['rereview', 'review', 'changes', 'ci', 'comment', 'ticket']
@@ -64,8 +66,39 @@ async function storedNotes($: EngineInterface): Promise<Record<string, Note>> {
   return ((await $.store.get('notes')) as Record<string, Note> | undefined) ?? {}
 }
 
-async function storedFlow($: EngineInterface): Promise<FlowEntry[]> {
-  return ((await $.store.get('flow')) as FlowEntry[] | undefined) ?? []
+type Flows = { flows: Record<string, FlowEntry[]>; active: string }
+
+// Before named flows there was one list under `flow`; it becomes the default flow.
+async function storedFlows($: EngineInterface): Promise<Flows> {
+  const saved = (await $.store.get('flows')) as Record<string, FlowEntry[]> | undefined
+  const flows = saved ?? { [DEFAULT_FLOW]: ((await $.store.get('flow')) as FlowEntry[] | undefined) ?? [] }
+  const wanted = (await $.store.get('activeFlow')) as string | undefined
+  const active = wanted && flows[wanted] ? wanted : (Object.keys(flows)[0] ?? DEFAULT_FLOW)
+  return { flows: flows[active] ? flows : { ...flows, [active]: [] }, active }
+}
+
+async function saveFlows($: EngineInterface, { flows, active }: Flows): Promise<void> {
+  await update($, flowsAtom, () => flows)
+  await update($, activeFlowAtom, () => active)
+  await $.store.set('flows', flows)
+  await $.store.set('activeFlow', active)
+}
+
+// Switches to the named flow, creating it when new.
+async function switchFlow($: EngineInterface, name: string): Promise<string> {
+  const clean = name.trim()
+  const { flows, active } = await storedFlows($)
+  if (!clean) return active
+  await saveFlows($, { flows: flows[clean] ? flows : { ...flows, [clean]: [] }, active: clean })
+  return clean
+}
+
+async function deleteFlow($: EngineInterface, name: string): Promise<void> {
+  const { flows, active } = await storedFlows($)
+  const rest = { ...flows }
+  delete rest[name]
+  const next = Object.keys(rest).length > 0 ? rest : { [DEFAULT_FLOW]: [] }
+  await saveFlows($, { flows: next, active: next[active] ? active : Object.keys(next)[0]! })
 }
 
 async function editNotes($: EngineInterface, fn: (notes: Record<string, Note>) => Record<string, Note>): Promise<void> {
@@ -76,15 +109,16 @@ async function editNotes($: EngineInterface, fn: (notes: Record<string, Note>) =
 
 async function loadNotes($: EngineInterface): Promise<void> {
   const notes = await storedNotes($)
-  const flow = await storedFlow($)
+  const { flows, active } = await storedFlows($)
   await update($, notesAtom, () => notes)
-  await update($, flowAtom, () => flow)
+  await update($, flowsAtom, () => flows)
+  await update($, activeFlowAtom, () => active)
 }
 
+// Edits the active flow only.
 async function editFlow($: EngineInterface, fn: (flow: FlowEntry[]) => FlowEntry[]): Promise<void> {
-  const next = fn(await storedFlow($))
-  await update($, flowAtom, () => next)
-  await $.store.set('flow', next)
+  const { flows, active } = await storedFlows($)
+  await saveFlows($, { flows: { ...flows, [active]: fn(flows[active] ?? []) }, active })
 }
 
 async function addToFlow($: EngineInterface, entry: FlowEntry): Promise<void> {
@@ -140,12 +174,17 @@ async function pruneTracked($: EngineInterface, listed: ReadonlySet<string>): Pr
   }
   await editNotes($, () => notes)
 
-  const flow: FlowEntry[] = []
-  for (const entry of await storedFlow($)) {
-    const next = { ...entry, doneAt: await doneAt(entry) }
-    if (!isExpired(next, now)) flow.push(next)
+  const { flows, active } = await storedFlows($)
+  const pruned: Record<string, FlowEntry[]> = {}
+  for (const [name, entries] of Object.entries(flows)) {
+    const kept: FlowEntry[] = []
+    for (const entry of entries) {
+      const next = { ...entry, doneAt: await doneAt(entry) }
+      if (!isExpired(next, now)) kept.push(next)
+    }
+    pruned[name] = kept
   }
-  await editFlow($, () => flow)
+  await saveFlows($, { flows: pruned, active })
 }
 
 async function poll($: EngineInterface): Promise<void> {
@@ -270,7 +309,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'followup',
-      description: 'PRs and tickets waiting on you. Args: refresh, seen, note <PR number> <text>',
+      description: 'PRs and tickets waiting on you. Args: refresh, seen, note <PR number> <text>, flow [name]',
     })
     await $.tool.register({
       name: NOTE_TOOL,
@@ -327,6 +366,12 @@ export const register: Register = (on, options) => {
       await markSeen($)
       return { text: 'Marked everything as seen.' }
     }
+    const flowArg = arg.match(/^flow(?:\s+(.+))?$/s)
+    if (flowArg) {
+      const name = flowArg[1] ? await switchFlow($, flowArg[1]) : (await storedFlows($)).active
+      const { flows } = await storedFlows($)
+      return { text: `Merge flow: ${name}. All flows: ${Object.keys(flows).join(', ')}` }
+    }
     const note = arg.match(/^note\s+#?(\d+)\s+(.+)$/s)
     if (note) {
       try {
@@ -365,7 +410,9 @@ export const register: Register = (on, options) => {
     const { Box, Button, Input, Link, Text } = $.ui.resolve(e)
     const s = await read($, snap)
     const notes = await read($, notesAtom)
-    const flow = await read($, flowAtom)
+    const flows = await read($, flowsAtom)
+    const activeFlow = await read($, activeFlowAtom)
+    const flow = flows[activeFlow] ?? []
     const openTarget = await read($, openAtom)
     const now = await $.clock.now()
     const cols = e.props.bodyColumns
@@ -496,7 +543,20 @@ export const register: Register = (on, options) => {
     const nowIndex = flow.findIndex(f => !f.doneAt)
     const flowView = (
       <Box flexDirection="column" marginTop={1}>
-        <Text bold>Merge flow</Text>
+        <Box gap={1} flexWrap="wrap">
+          <Text bold>Merge flow</Text>
+          {Object.keys(flows).map(name => (
+            <Button key={`flowtab:${name}`} plain onPress={() => switchFlow($, name)}>
+              <Text bold={name === activeFlow} color={name === activeFlow ? 'green' : undefined} dimColor={name !== activeFlow}>
+                {name}
+              </Text>
+            </Button>
+          ))}
+          {/* Only an empty flow can be deleted, so one click never loses a list. */}
+          {flow.length === 0 && Object.keys(flows).length > 1 && (
+            <Button key="flow:delete" plain dimColor label="✕ delete flow" onPress={() => deleteFlow($, activeFlow)} />
+          )}
+        </Box>
         {flow.length === 0 && <Text dimColor>Empty. Open a PR above and press "+ Merge flow", or add one by number.</Text>}
         {flow.map((entry, index) => {
           const row = byTarget.get(entry.target)
@@ -533,6 +593,7 @@ export const register: Register = (on, options) => {
           )
         })}
         <Input key="flow:add" value="" placeholder="Add a PR by number (#1234)" submitLabel="add" onSubmit={text => addToFlowByNumber($, s.repo, text)} />
+        <Input key="flow:new" value="" placeholder="New flow (name)" submitLabel="create" onSubmit={text => void switchFlow($, text)} />
       </Box>
     )
 

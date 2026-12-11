@@ -1,6 +1,6 @@
 {
   "name": "pr-followup",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Follow up on your PRs, review requests and tickets: a band above the prompt, a /followup pane, desktop alerts, notes, a merge flow, and buttons that run a command.",
   "author": {
     "name": "santiago-guerrawfd",

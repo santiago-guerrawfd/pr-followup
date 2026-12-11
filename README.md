@@ -11,7 +11,7 @@ It gives you:
 - **Desktop alerts** for new review requests, changes requested, CI failures and feedback.
 - **Action buttons** that send a prompt or slash command to Claude, like "review this PR" or "fix CI".
 - **Notes on a PR.** A short todo list you tick off. Claude can add to it with the `add_note` tool.
-- **A merge flow.** An ordered list of PRs to merge one after the other.
+- **Merge flows.** Ordered lists of PRs to merge one after the other, one per project, with tabs to switch.
 
 <p align="center"><img src="docs/images/pane-detail.svg" alt="A PR opened in the pane, with its activity and notes" width="560"></p>
 

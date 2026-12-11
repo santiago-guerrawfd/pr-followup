@@ -61,7 +61,8 @@ declare module 'claude-code' {
       snap: Shaped<Snapshot>
       notes: Shaped<Record<string, Note>>
       open: string | null
-      flow: Shaped<FlowEntry[]>
+      flows: Shaped<Record<string, FlowEntry[]>>
+      activeFlow: string
     }
   }
 }
