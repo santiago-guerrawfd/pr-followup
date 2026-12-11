@@ -2,6 +2,8 @@
 
 A Claude Code mod that keeps track of what waits on you: review requests, changes requested on your PRs, red CI, new feedback, and tickets assigned to you.
 
+![The band above the prompt and the /followup pane](docs/images/overview.svg)
+
 It gives you:
 
 - **A band above the prompt.** One line, like `👀 2 review · 🔴 1 changes`.
@@ -10,6 +12,16 @@ It gives you:
 - **Action buttons** that send a prompt or slash command to Claude, like "review this PR" or "fix CI".
 - **Notes on a PR.** A short todo list you tick off. Claude can add to it with the `add_note` tool.
 - **A merge flow.** An ordered list of PRs to merge one after the other.
+
+<p align="center"><img src="docs/images/pane-detail.svg" alt="A PR opened in the pane, with its activity and notes" width="560"></p>
+
+## Guides
+
+- [Getting started](docs/getting-started.md): install, first run, and how to read a row.
+- [Notes and the merge flow](docs/notes-and-merge-flow.md)
+- [Customizing](docs/customizing.md): button commands, quiet mode, icons, and recipes.
+- [Connectors](docs/connectors.md): turn on Linear, or write your own.
+- [Troubleshooting](docs/troubleshooting.md)
 
 ## Install
 
@@ -99,7 +111,7 @@ A connector is where the mod reads items from. Built in:
 | `github` | Review requests and your open PRs in the current repository | `gh`, signed in |
 | `linear` | Tickets assigned to you, not done | A Linear MCP server |
 
-To add your own (Jira, GitLab, another MCP server), see [CONNECTORS.md](CONNECTORS.md).
+To add your own (Jira, GitLab, another MCP server), see [docs/connectors.md](docs/connectors.md).
 
 ## Develop
 
