@@ -1,0 +1,13 @@
+{
+  "name": "pr-followup",
+  "description": "A Claude Code mod that follows up on your PRs, review requests and tickets.",
+  "owner": {
+    "name": "santiago-guerrawfd"
+  },
+  "plugins": [
+    {
+      "name": "pr-followup",
+      "source": "./"
+    }
+  ]
+}

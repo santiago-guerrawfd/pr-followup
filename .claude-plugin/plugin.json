@@ -1,0 +1,99 @@
+{
+  "name": "pr-followup",
+  "version": "1.0.0",
+  "description": "Follow up on your PRs, review requests and tickets: a band above the prompt, a /followup pane, desktop alerts, notes, a merge flow, and buttons that run a command.",
+  "author": {
+    "name": "santiago-guerrawfd",
+    "url": "https://github.com/santiago-guerrawfd"
+  },
+  "homepage": "https://github.com/santiago-guerrawfd/pr-followup",
+  "repository": "https://github.com/santiago-guerrawfd/pr-followup",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "connectors": {
+      "type": "string",
+      "title": "Connectors",
+      "description": "Comma-separated connectors to read from. Built in: github (needs the gh CLI), linear (needs a Linear MCP server).",
+      "default": "github"
+    },
+    "onChangesRequested": {
+      "type": "string",
+      "title": "Command for changes requested",
+      "description": "Prompt or slash command sent when you press the button on your PR with changes requested. {url}, {number}, {repo} are filled in. Empty hides the button.",
+      "default": "Read the review feedback on {url}. Fix what is right, and tell me what you disagree with."
+    },
+    "onReviewRequested": {
+      "type": "string",
+      "title": "Command for a review request",
+      "description": "Prompt or slash command sent when you press the button on a PR that asks for your review. Empty hides the button.",
+      "default": "Review the pull request {url} and list real problems, most severe first."
+    },
+    "onCiFailed": {
+      "type": "string",
+      "title": "Command for failed CI",
+      "description": "Prompt or slash command sent when you press the button on your PR with red CI. Empty hides the button.",
+      "default": "Find out why CI fails on {url} and propose a fix."
+    },
+    "ignoreChecks": {
+      "type": "string",
+      "title": "Ignored CI checks",
+      "description": "Comma-separated check-name prefixes that never count as failing CI, like preview deploys.",
+      "default": ""
+    },
+    "ignoreAuthors": {
+      "type": "string",
+      "title": "Ignored comment authors",
+      "description": "Comma-separated logins whose comments never count as new feedback. Logins ending in [bot] are always ignored.",
+      "default": "github-actions"
+    },
+    "pollMinutes": {
+      "type": "number",
+      "title": "Check every (minutes)",
+      "description": "How often to check for new activity. At least 1.",
+      "default": 2
+    },
+    "showBand": {
+      "type": "boolean",
+      "title": "Show the band above the prompt",
+      "description": "A one-line summary of what waits on you.",
+      "default": true
+    },
+    "desktopAlerts": {
+      "type": "boolean",
+      "title": "Desktop alerts",
+      "description": "Send a desktop notification for new review requests, changes, CI failures and feedback.",
+      "default": true
+    },
+    "openOnStart": {
+      "type": "boolean",
+      "title": "Open the pane on start",
+      "description": "Open the /followup pane when a session starts.",
+      "default": true
+    },
+    "icons": {
+      "type": "string",
+      "title": "Icon overrides",
+      "description": "JSON object from kind to icon, e.g. {\"review\":\"🔍\",\"ci\":\"🚨\"}. Kinds: rereview, review, changes, ci, comment, waiting, ticket, mine, noted, done.",
+      "default": ""
+    },
+    "ticketUrl": {
+      "type": "string",
+      "title": "Ticket link template",
+      "description": "Turns ticket ids like ABC-12 in notes into links. {id} is filled in, e.g. https://linear.app/acme/issue/{id}. Empty: reuse the Linear connector's links.",
+      "default": ""
+    },
+    "ticketDays": {
+      "type": "number",
+      "title": "Ticket window (days)",
+      "description": "List tickets updated in the last N days.",
+      "default": 14
+    },
+    "linearServer": {
+      "type": "string",
+      "title": "Linear MCP server name",
+      "description": "The name of the MCP server the linear connector calls.",
+      "default": "linear"
+    }
+  }
+}
