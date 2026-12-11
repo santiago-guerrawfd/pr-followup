@@ -35,7 +35,7 @@ function fakeEngine(on: On, store: Map<string, unknown>, mine: unknown[] = []) {
 const run = async ($: Parameters<TestBody>[0], args: string) =>
   String(((await $.command.run({ command: 'followup', args } as Parameters<typeof $.command.run>[0])) as { text?: string }).text)
 
-test('a poll after /clear keeps the saved notes and merge flows', async ($, on) => {
+test('a poll after /clear keeps the saved notes and merge flows', { options: { connectors: 'github' } }, async ($, on) => {
   // What /clear leaves: the store still full, the session state empty, and no session.start.
   const flows = { main: [entry], release: [] }
   const store = new Map<string, unknown>([['notes', { 'o/r#7': note }], ['flows', flows], ['activeFlow', 'release'], ['seen', []], ['notified', []]])
@@ -48,7 +48,7 @@ test('a poll after /clear keeps the saved notes and merge flows', async ($, on) 
   expect(store.get('activeFlow')).toBe('release')
 })
 
-test('the single merge flow saved before named flows becomes the "main" flow', async ($, on) => {
+test('the single merge flow saved before named flows becomes the "main" flow', { options: { connectors: 'github' } }, async ($, on) => {
   const store = new Map<string, unknown>([['flow', [entry]], ['seen', []], ['notified', []]])
   fakeEngine(on, store)
 
