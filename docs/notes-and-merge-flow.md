@@ -45,6 +45,7 @@ You can keep several flows, one per feature or project. Each flow has its own li
 
 - **Switch:** click a flow name, or `/followup flow release`.
 - **Create:** type a name in **New flow (name)**, or `/followup flow <new name>`. It becomes the active flow.
+- **Rename:** type the new name in **Rename "<flow>"**, or `/followup flow rename <new name>`. It renames the active flow and keeps its PRs.
 - **See them all:** `/followup flow`.
 - **Delete:** empty the flow, then press **✕ delete flow**. Only an empty flow can be deleted, so you never lose a list by mistake.
 

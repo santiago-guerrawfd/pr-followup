@@ -93,6 +93,17 @@ async function switchFlow($: EngineInterface, name: string): Promise<string> {
   return clean
 }
 
+// Renames the active flow in place, so the tab order stays.
+async function renameFlow($: EngineInterface, to: string): Promise<string> {
+  const clean = to.trim()
+  const { flows, active } = await storedFlows($)
+  if (!clean || clean === active) return active
+  if (flows[clean]) throw new Error(`a flow named "${clean}" already exists.`)
+  const next = Object.fromEntries(Object.entries(flows).map(([name, list]) => [name === active ? clean : name, list]))
+  await saveFlows($, { flows: next, active: clean })
+  return clean
+}
+
 async function deleteFlow($: EngineInterface, name: string): Promise<void> {
   const { flows, active } = await storedFlows($)
   const rest = { ...flows }
@@ -309,7 +320,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'followup',
-      description: 'PRs and tickets waiting on you. Args: refresh, seen, note <PR number> <text>, flow [name]',
+      description: 'PRs and tickets waiting on you. Args: refresh, seen, note <PR number> <text>, flow [name], flow rename <new name>',
     })
     await $.tool.register({
       name: NOTE_TOOL,
@@ -365,6 +376,14 @@ export const register: Register = (on, options) => {
     if (arg === 'seen') {
       await markSeen($)
       return { text: 'Marked everything as seen.' }
+    }
+    const rename = arg.match(/^flow\s+rename\s+(.+)$/s)
+    if (rename) {
+      try {
+        return { text: `Merge flow renamed to ${await renameFlow($, rename[1]!)}.` }
+      } catch (err) {
+        return { text: `Could not rename: ${(err as Error).message}` }
+      }
     }
     const flowArg = arg.match(/^flow(?:\s+(.+))?$/s)
     if (flowArg) {
@@ -593,6 +612,13 @@ export const register: Register = (on, options) => {
           )
         })}
         <Input key="flow:add" value="" placeholder="Add a PR by number (#1234)" submitLabel="add" onSubmit={text => addToFlowByNumber($, s.repo, text)} />
+        <Input
+          key="flow:rename"
+          value=""
+          placeholder={`Rename "${activeFlow}"`}
+          submitLabel="rename"
+          onSubmit={text => void renameFlow($, text).catch(err => $.ui.toast(`Could not rename: ${(err as Error).message}`))}
+        />
         <Input key="flow:new" value="" placeholder="New flow (name)" submitLabel="create" onSubmit={text => void switchFlow($, text)} />
       </Box>
     )

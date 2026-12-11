@@ -70,6 +70,19 @@ test('/followup flow <name> creates and switches flows, keeping each list apart'
   expect(store.get('activeFlow')).toBe('main')
 })
 
+test('/followup flow rename renames the active flow, keeps its PRs and refuses a taken name', async ($, on) => {
+  const store = new Map<string, unknown>([['flows', { main: [entry], release: [] }], ['activeFlow', 'main'], ['seen', []], ['notified', []]])
+  fakeEngine(on, store)
+
+  expect(await run($, 'flow rename checkout')).toBe('Merge flow renamed to checkout.')
+  expect(store.get('flows')).toEqual({ checkout: [entry], release: [] })
+  expect(Object.keys(store.get('flows') as object)).toEqual(['checkout', 'release'])
+  expect(store.get('activeFlow')).toBe('checkout')
+
+  expect(await run($, 'flow rename release')).toBe('Could not rename: a flow named "release" already exists.')
+  expect(store.get('flows')).toEqual({ checkout: [entry], release: [] })
+})
+
 test('/followup note appends a todo once, after the ones already there', async ($, on) => {
   const store = new Map<string, unknown>([['notes', { 'o/r#7': note }], ['seen', []], ['notified', []]])
   fakeEngine(on, store)
